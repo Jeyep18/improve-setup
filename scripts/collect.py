@@ -1,4 +1,4 @@
-"""Extract John's own messages and tool-failure counts from T3 Code's thread database (read-only)."""
+"""Extract the user's own messages and tool-failure counts from T3 Code's thread database (read-only)."""
 import argparse
 import collections
 import datetime as dt
@@ -27,7 +27,7 @@ QUOTE = re.compile(r"\[Assistant quote\]\(t3-citation://[^)\s]*?[?&]text=([^&)\s
 REFERENCE = re.compile(r"\]\(t3-(?:context|thread|citation)://[^)\s]*\)")
 SECRETS = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S),
-    re.compile(r"\b(?:sk|pk|rk|ghp|gho|github_pat|glpat|xox[abps]|npg|whsec)[-_][A-Za-z0-9_-]{12,}"),
+    re.compile(r"\b(?:sk|pk|rk|gh[oprsu]|hf|GOCSPX|github_pat|glpat|xox[abps]|npg|whsec)[-_][A-Za-z0-9_-]{12,}"),
     re.compile(r"\bre_[A-Za-z0-9_]{12,}"),
     re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"),
     re.compile(r"\bAIza[A-Za-z0-9_-]{30,}"),
@@ -222,6 +222,8 @@ def main():
     if any(args.out.iterdir()):
         sys.exit(f"{args.out} is not empty")
 
+    if not args.db.exists():
+        sys.exit(f"T3 Code's database was not found: {args.db}")
     db = connect(args.db)
     try:
         threads, messages, stats = collect(db, since, until)
@@ -232,7 +234,7 @@ def main():
 
     parts = write_parts(args.out, render(threads, messages))
     print(f"since {since}  through {until}")
-    print(f"{sum(map(len, messages.values()))} messages from John in {len(messages)} threads, {parts} files in {args.out}")
+    print(f"{sum(map(len, messages.values()))} messages from the user in {len(messages)} threads, {parts} files in {args.out}")
     for name, counter in stats.items():
         print(f"\n{name}:")
         for label, count in counter.most_common(25):

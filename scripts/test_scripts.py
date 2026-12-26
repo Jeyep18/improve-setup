@@ -1,5 +1,5 @@
-import _winapi
 import json
+import os
 import pathlib
 import sqlite3
 import subprocess
@@ -9,6 +9,13 @@ import unittest
 
 import collect
 import sync
+
+
+def link(target, path):
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "mklink", "/J", path, target], check=True, capture_output=True)
+    else:
+        path.symlink_to(target)
 
 
 class CollectTest(unittest.TestCase):
@@ -60,6 +67,8 @@ class CollectTest(unittest.TestCase):
     def test_redacts_credentials(self):
         for text in (
             "key sk-abcdefghijklmnop1234",
+            "ghs_abcdefghijklmnop1234",
+            "hf_abcdefghijklmnop1234",
             "postgres://user:hunter22@host/db",
             "DB_PASSWORD=hunter22",
             "Authorization: Bearer abcdefghijklmnop",
@@ -138,12 +147,44 @@ class SyncTest(unittest.TestCase):
         self.write(".codex/skills/ui-review/SKILL.md", "review")
         self.write(".agents/skills/own/SKILL.md", "own")
         self.write(".agents/skills/own/.git/config", "git")
-        _winapi.CreateJunction(str(self.home / ".agents/skills/own"), str(self.home / ".codex/skills/own"))
+        link(self.home / ".agents/skills/own", self.home / ".codex/skills/own")
         self.assertEqual(self.run_sync(), 0)
         backup = self.home / sync.BACKUP
         found = {p.relative_to(backup).as_posix() for p in backup.rglob("SKILL.md")}
         self.assertEqual(found, {"codex/skills/ui-review/SKILL.md", "shared/skills/own/SKILL.md"})
         self.assertFalse((backup / "shared/skills/own/.git").exists())
+
+    def test_restoring_a_machine_never_overwrites_an_unchecked_backup(self):
+        for copy in sync.AGENT_COPIES:
+            (self.home / copy).unlink()
+        self.write(sync.BACKUP + "/codex/AGENTS.md", "written by hand")
+        for _ in range(2):
+            self.assertEqual(self.run_sync(), 1)
+            self.assertEqual((self.home / sync.BACKUP / "codex/AGENTS.md").read_text(), "written by hand")
+        (self.home / sync.BACKUP / "codex/AGENTS.md").unlink()
+        self.assertEqual(self.run_sync(), 0)
+        self.assertEqual((self.home / sync.BACKUP / "codex/AGENTS.md").read_text(), "rules v1")
+
+    def test_keeps_env_files_out_of_the_backup(self):
+        self.write(".agents/skills/own/.env", "KEY=1")
+        self.assertEqual(self.run_sync(), 0)
+        self.assertFalse((self.home / sync.BACKUP / "shared/skills/own/.env").exists())
+
+    def test_uses_the_configured_backup_and_refuses_a_missing_one(self):
+        with tempfile.TemporaryDirectory() as elsewhere:
+            self.write(sync.CONFIG, json.dumps({"backup": elsewhere}))
+            self.assertEqual(self.run_sync(), 1)
+            (pathlib.Path(elsewhere) / ".git").mkdir()
+            self.assertEqual(self.run_sync(), 0)
+            self.assertEqual((pathlib.Path(elsewhere) / "codex/AGENTS.md").read_text(), "rules v1")
+
+    def test_syncs_the_agents_without_a_backup(self):
+        (self.home / sync.BACKUP / ".git").rmdir()
+        self.assertEqual(self.run_sync(), 0)
+        self.write(sync.CORE, "rules v2")
+        self.assertEqual(self.run_sync(), 0)
+        self.assertEqual((self.home / ".codex/AGENTS.md").read_text(), "rules v2")
+        self.assertEqual(list((self.home / sync.BACKUP).iterdir()), [])
 
     def test_refuses_to_overwrite_an_edited_backup(self):
         self.assertEqual(self.run_sync(), 0)
