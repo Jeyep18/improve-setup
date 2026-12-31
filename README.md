@@ -31,7 +31,7 @@ Run it with `/improve-setup`.
 
 ## Sync and backup
 
-`scripts/sync.py` copies `core.md` to `~/.codex/AGENTS.md` and `~/.gemini/GEMINI.md`. It stops if either file has text it didn't write: merge what you want to keep into `core.md`, delete that file and run it again. `--check` only reports differences.
+`scripts/sync.py` copies `core.md` to `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` and `~/.copilot/copilot-instructions.md`. It stops if any of them has text it didn't write: merge what you want to keep into `core.md`, delete that file and run it again. `--check` only reports differences.
 
 If you have a backup repo, it also mirrors your instructions, skills and decision ledger there, leaving out `.env` files. It uses `~/agent-setup`, or the path in `~/.agents/improve-setup/config.json`:
 

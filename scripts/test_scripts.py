@@ -128,6 +128,7 @@ class SyncTest(unittest.TestCase):
         self.assertEqual(self.run_sync("--check"), 1)
         self.assertEqual(self.run_sync(), 0)
         self.assertEqual((self.home / ".codex/AGENTS.md").read_text(), "rules v2")
+        self.assertEqual((self.home / ".copilot/copilot-instructions.md").read_text(), "rules v2")
         self.assertEqual((self.home / sync.BACKUP / "antigravity/GEMINI.md").read_text(), "rules v2")
 
     def test_refuses_to_overwrite_a_hand_edited_copy(self):

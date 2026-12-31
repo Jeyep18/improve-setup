@@ -8,7 +8,11 @@ import sys
 
 HOME = pathlib.Path.home()
 CORE = ".agents/instructions/core.md"
-AGENT_COPIES = {".codex/AGENTS.md": "codex/AGENTS.md", ".gemini/GEMINI.md": "antigravity/GEMINI.md"}
+AGENT_COPIES = {
+    ".codex/AGENTS.md": "codex/AGENTS.md",
+    ".gemini/GEMINI.md": "antigravity/GEMINI.md",
+    ".copilot/copilot-instructions.md": "copilot/copilot-instructions.md",
+}
 BACKUP = "agent-setup"
 CONFIG = ".agents/improve-setup/config.json"
 STATE = ".agents/improve-setup/synced.json"
